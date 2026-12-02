@@ -1,5 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import api from '../lib/api';
+import {
+  getAllProjects,
+  createProject,
+  updateProjectById,
+  deleteProjectById,
+} from '../services/ProjectApi';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from './ui/card';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
@@ -17,22 +22,21 @@ const initialFormData = {
 const Projects = () => {
   const [projects, setProjects] = useState([]);
   const [formData, setFormData] = useState(initialFormData);
-  const [editingId, setEditingId] = useState(null);
+  const [editId, setEditId] = useState(null);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState({ text: '', type: '' });
 
-  // Helper to show transient messages
   const showMessage = (text, type = 'success') => {
     setMessage({ text, type });
     setTimeout(() => setMessage({ text: '', type: '' }), 4000);
   };
 
-  // GET: Fetch all projects from /projects
-  const getProjects = async () => {
+  // Read Operation: Fetch projects from MongoDB on mount
+  const fetchProjects = async () => {
     setLoading(true);
     try {
-      const response = await api.get('/projects');
-      setProjects(response.data);
+      const data = await getAllProjects();
+      setProjects(data);
     } catch (error) {
       console.error('Failed to fetch projects:', error);
       showMessage(error.response?.data?.message || error.message || 'Failed to fetch projects', 'error');
@@ -41,9 +45,8 @@ const Projects = () => {
     }
   };
 
-  // Automatically fetch projects on component mount
   useEffect(() => {
-    getProjects();
+    fetchProjects();
   }, []);
 
   const handleChange = (e) => {
@@ -51,13 +54,16 @@ const Projects = () => {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  // POST: Add new project
+  // Create Operation
   const handleAddProject = async (e) => {
     e.preventDefault();
     setLoading(true);
     try {
-      const response = await api.post('/projects', formData);
-      setProjects((prev) => [response.data, ...prev]);
+      await createProject({
+        ...formData,
+        budget: Number(formData.budget),
+      });
+      await fetchProjects();
       setFormData(initialFormData);
       showMessage('Project created successfully!', 'success');
     } catch (error) {
@@ -68,17 +74,18 @@ const Projects = () => {
     }
   };
 
-  // PUT: Update selected project
+  // Update Operation
   const handleUpdateProject = async (e) => {
     e.preventDefault();
-    if (!editingId) return;
+    if (!editId) return;
     setLoading(true);
     try {
-      const response = await api.put(`/projects/${editingId}`, formData);
-      setProjects((prev) =>
-        prev.map((p) => (p._id === editingId ? response.data : p))
-      );
-      setEditingId(null);
+      await updateProjectById(editId, {
+        ...formData,
+        budget: Number(formData.budget),
+      });
+      await fetchProjects();
+      setEditId(null);
       setFormData(initialFormData);
       showMessage('Project updated successfully!', 'success');
     } catch (error) {
@@ -89,9 +96,9 @@ const Projects = () => {
     }
   };
 
-  // Start editing: populate form with existing values
+  // Populate form for editing
   const handleStartEdit = (project) => {
-    setEditingId(project._id);
+    setEditId(project._id);
     setFormData({
       vendorName: project.vendorName || '',
       email: project.email || '',
@@ -104,17 +111,20 @@ const Projects = () => {
   };
 
   const handleCancelEdit = () => {
-    setEditingId(null);
+    setEditId(null);
     setFormData(initialFormData);
   };
 
   // DELETE: Delete project using /projects/:id
   const handleDeleteProject = async (id) => {
+    if (!window.confirm('Are you sure you want to delete this project?')) {
+      return;
+    }
     setLoading(true);
     try {
-      await api.delete(`/projects/${id}`);
-      setProjects((prev) => prev.filter((p) => p._id !== id));
-      if (editingId === id) {
+      await deleteProjectById(id);
+      await fetchProjects();
+      if (editId === id) {
         handleCancelEdit();
       }
       showMessage('Project deleted successfully!', 'success');
@@ -131,10 +141,10 @@ const Projects = () => {
       {/* Heading & Description */}
       <div>
         <h2 className="text-2xl font-bold text-gray-900 tracking-tight">
-          Available Projects
+          Manage Projects
         </h2>
         <p className="text-gray-600 text-sm mt-1">
-          Explore website and software development projects posted by vendors.
+          Create, update, and manage website and software development projects.
         </p>
       </div>
 
@@ -155,12 +165,12 @@ const Projects = () => {
       <Card className="w-full max-w-2xl border-gray-200">
         <CardHeader className="pb-3">
           <CardTitle className="text-lg font-bold text-gray-900">
-            {editingId ? 'Edit Project' : 'Post a Project'}
+            {editId ? 'Edit Project' : 'Post a Project'}
           </CardTitle>
         </CardHeader>
         <CardContent>
           <form
-            onSubmit={editingId ? handleUpdateProject : handleAddProject}
+            onSubmit={editId ? handleUpdateProject : handleAddProject}
             className="space-y-3"
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -169,7 +179,7 @@ const Projects = () => {
                 <Input
                   id="vendorName"
                   name="vendorName"
-                  placeholder="e.g. Acme Tech"
+                  placeholder="e.g. ABC Technologies"
                   value={formData.vendorName}
                   onChange={handleChange}
                 />
@@ -181,7 +191,7 @@ const Projects = () => {
                   id="email"
                   name="email"
                   type="email"
-                  placeholder="contact@acme.com"
+                  placeholder="vendor@example.com"
                   value={formData.email}
                   onChange={handleChange}
                 />
@@ -193,7 +203,7 @@ const Projects = () => {
               <Input
                 id="title"
                 name="title"
-                placeholder="e.g. Healthcare Patient Portal"
+                placeholder="e.g. E-commerce Website Development"
                 value={formData.title}
                 onChange={handleChange}
               />
@@ -222,7 +232,7 @@ const Projects = () => {
                   id="budget"
                   name="budget"
                   type="number"
-                  placeholder="e.g. 25000"
+                  placeholder="e.g. 15000"
                   value={formData.budget}
                   onChange={handleChange}
                 />
@@ -240,9 +250,8 @@ const Projects = () => {
               />
             </div>
 
-            {/* Buttons: Add Project / Update Project / Cancel / Get Projects */}
             <div className="flex flex-wrap items-center gap-3 pt-2">
-              {editingId ? (
+              {editId ? (
                 <>
                   <Button
                     type="submit"
@@ -273,7 +282,7 @@ const Projects = () => {
                 type="button"
                 variant="outline"
                 disabled={loading}
-                onClick={getProjects}
+                onClick={fetchProjects}
               >
                 Get Projects
               </Button>
@@ -282,7 +291,7 @@ const Projects = () => {
         </CardContent>
       </Card>
 
-      {/* Project Records Display */}
+      {/* Projects List */}
       <div className="space-y-3">
         <h3 className="text-lg font-bold text-gray-900">
           Projects List ({projects.length})
@@ -290,7 +299,7 @@ const Projects = () => {
 
         {projects.length === 0 ? (
           <div className="p-8 text-center bg-white rounded-xl border border-dashed border-gray-300 text-gray-500 text-sm">
-            No projects found. Click "Get Projects" or create one above!
+            No projects found. Add a project above!
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -348,7 +357,7 @@ const Projects = () => {
                     variant="destructive"
                     onClick={() => handleDeleteProject(project._id)}
                   >
-                    Delete Project
+                    Delete
                   </Button>
                 </CardFooter>
               </Card>
