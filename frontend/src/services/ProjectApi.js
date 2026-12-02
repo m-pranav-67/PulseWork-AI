@@ -24,3 +24,8 @@ export const deleteProjectById = async (id) => {
   const response = await api.delete(`/projects/${id}`);
   return response.data;
 };
+
+export const registerVendor = async (vendorData) => {
+  const response = await api.post('/projects/register', vendorData);
+  return response.data;
+};

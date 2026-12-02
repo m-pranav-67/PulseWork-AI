@@ -1,23 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import {
-  getAllProjects,
-  createProject,
-  updateProjectById,
-  deleteProjectById,
-} from '../services/ProjectApi';
+import { getAllProjects, createProject,updateProjectById,deleteProjectById,} from '../services/ProjectApi';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from './ui/card';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Button } from './ui/button';
 
-const initialFormData = {
-  vendorName: '',
-  email: '',
-  title: '',
-  description: '',
-  category: 'Web Development',
-  budget: '',
-};
+const initialFormData = { vendorName: '',email: '',title: '',description: '',category: 'Web Development',budget: '',};
 
 const Projects = () => {
   const [projects, setProjects] = useState([]);
@@ -31,16 +19,13 @@ const Projects = () => {
     setTimeout(() => setMessage({ text: '', type: '' }), 4000);
   };
 
-  // Read Operation: Fetch projects from MongoDB on mount
   const fetchProjects = async () => {
     setLoading(true);
-    try {
-      const data = await getAllProjects();
-      setProjects(data);
+    try {const data = await getAllProjects(); setProjects(data);
+      setLoading(false);
     } catch (error) {
       console.error('Failed to fetch projects:', error);
       showMessage(error.response?.data?.message || error.message || 'Failed to fetch projects', 'error');
-    } finally {
       setLoading(false);
     }
   };
@@ -58,18 +43,14 @@ const Projects = () => {
   const handleAddProject = async (e) => {
     e.preventDefault();
     setLoading(true);
-    try {
-      await createProject({
-        ...formData,
-        budget: Number(formData.budget),
-      });
+    try { await createProject({ ...formData, budget: Number(formData.budget),});
       await fetchProjects();
       setFormData(initialFormData);
       showMessage('Project created successfully!', 'success');
+      setLoading(false);
     } catch (error) {
       console.error('Failed to create project:', error);
       showMessage(error.response?.data?.message || error.message || 'Validation or Server Error', 'error');
-    } finally {
       setLoading(false);
     }
   };
@@ -79,24 +60,19 @@ const Projects = () => {
     e.preventDefault();
     if (!editId) return;
     setLoading(true);
-    try {
-      await updateProjectById(editId, {
-        ...formData,
-        budget: Number(formData.budget),
-      });
+    try { await updateProjectById(editId, {...formData,budget: Number(formData.budget),});
       await fetchProjects();
       setEditId(null);
       setFormData(initialFormData);
       showMessage('Project updated successfully!', 'success');
+      setLoading(false);
     } catch (error) {
       console.error('Failed to update project:', error);
       showMessage(error.response?.data?.message || error.message || 'Validation or Server Error', 'error');
-    } finally {
       setLoading(false);
     }
   };
 
-  // Populate form for editing
   const handleStartEdit = (project) => {
     setEditId(project._id);
     setFormData({
@@ -115,7 +91,6 @@ const Projects = () => {
     setFormData(initialFormData);
   };
 
-  // DELETE: Delete project using /projects/:id
   const handleDeleteProject = async (id) => {
     if (!window.confirm('Are you sure you want to delete this project?')) {
       return;
@@ -128,17 +103,16 @@ const Projects = () => {
         handleCancelEdit();
       }
       showMessage('Project deleted successfully!', 'success');
+      setLoading(false);
     } catch (error) {
       console.error('Failed to delete project:', error);
       showMessage(error.response?.data?.message || error.message || 'Failed to delete project', 'error');
-    } finally {
       setLoading(false);
     }
   };
 
   return (
     <div className="space-y-6">
-      {/* Heading & Description */}
       <div>
         <h2 className="text-2xl font-bold text-gray-900 tracking-tight">
           Manage Projects
@@ -148,7 +122,6 @@ const Projects = () => {
         </p>
       </div>
 
-      {/* Action Notification */}
       {message.text && (
         <div
           className={`p-3 rounded-lg text-sm font-medium border ${
@@ -306,8 +279,18 @@ const Projects = () => {
             {projects.map((project) => (
               <Card
                 key={project._id}
-                className="flex flex-col justify-between hover:shadow-md transition-shadow border-gray-200"
+                className="flex flex-col justify-between hover:shadow-md transition-shadow border-gray-200 overflow-hidden"
               >
+                {project.imageUrl && (
+                  <div className="h-40 w-full bg-gray-100 border-b border-gray-200">
+                    <img
+                      src={project.imageUrl}
+                      alt={project.title}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                )}
+
                 <CardHeader className="pb-2">
                   <div className="flex items-center justify-between text-xs">
                     <span className="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-medium">

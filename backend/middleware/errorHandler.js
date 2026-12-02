@@ -1,6 +1,22 @@
 const errorHandler = (error, req, res, next) => {
   console.error(error.message);
 
+  // Multer file size limit error
+  if (error.code === 'LIMIT_FILE_SIZE') {
+    return res.status(400).json({
+      success: false,
+      message: 'File size exceeds 5 MB limit',
+    });
+  }
+
+  // Multer invalid file type error
+  if (error.message && error.message.includes('Invalid file type')) {
+    return res.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  }
+
   // Mongoose validation error
   if (error.name === 'ValidationError') {
     const messages = Object.values(error.errors).map((err) => err.message);

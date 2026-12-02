@@ -39,6 +39,14 @@ const projectSchema = new mongoose.Schema(
       default: 'Open',
       trim: true,
     },
+    imageUrl: {
+      type: String,
+      default: '',
+    },
+    imagePublicId: {
+      type: String,
+      default: '',
+    },
   },
   {
     timestamps: true,
