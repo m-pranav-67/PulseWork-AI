@@ -3,9 +3,10 @@ import axios from 'axios';
 // 2 & 6. Allowed origin: http://localhost:5000
 const allowedOrigin = 'http://localhost:5000';
 
-// 3. Create Axios instance with baseURL
+// 3. Create Axios instance with baseURL and withCredentials for HttpOnly cookies
 const api = axios.create({
   baseURL: 'http://localhost:5000/api',
+  withCredentials: true,
 });
 
 // 4 & 5. Add request interceptor to check resolved origin before allowing request

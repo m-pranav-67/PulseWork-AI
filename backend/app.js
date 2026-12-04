@@ -1,12 +1,15 @@
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
 import projectRouter from './route/projectRouter.js';
+import authRouter from './route/authRouter.js';
 import errorHandler from './middleware/errorHandler.js';
 
 const app = express();
 
 app.use(express.json());
+app.use(cookieParser());
 app.use(helmet());
 
 // Allow requests from Vite frontend development origin
@@ -18,7 +21,8 @@ app.use(
   })
 );
 
-// Mount project router
+// Mount routers
+app.use('/api/auth', authRouter);
 app.use('/api/projects', projectRouter);
 
 // Centralized error handler
