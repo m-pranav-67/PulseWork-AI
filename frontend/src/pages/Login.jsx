@@ -1,16 +1,13 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
 import { loginUser } from '../services/ProjectApi';
 import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/card';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Button } from '../components/ui/button';
 
-function Login({ setUser }) {
-  const navigate = useNavigate();
+function Login({ onLogin }) {
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -19,22 +16,16 @@ function Login({ setUser }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    setLoading(true);
     try {
-      const res = await loginUser(formData);
-      if (setUser && res.user) {
-        setUser(res.user);
-      }
-      setLoading(false);
-      navigate('/');
+      await loginUser(formData);
+      if (onLogin) onLogin();
     } catch (err) {
       setError(err.response?.data?.message || err.message || 'Login failed');
-      setLoading(false);
     }
   };
 
   return (
-    <div className="max-w-md space-y-4">
+    <div className="w-full max-w-md space-y-4">
       <div>
         <h2 className="text-2xl font-bold text-gray-900 tracking-tight">Login</h2>
         <p className="text-gray-600 text-sm mt-1">
@@ -80,17 +71,10 @@ function Login({ setUser }) {
               />
             </div>
 
-            <Button type="submit" disabled={loading} className="w-full bg-blue-600 hover:bg-blue-700 text-white">
-              {loading ? 'Logging in...' : 'Login'}
+            <Button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white">
+              Login
             </Button>
           </form>
-
-          <p className="text-xs text-gray-500 mt-4 text-center">
-            Don't have an account?{' '}
-            <Link to="/register" className="text-blue-600 font-medium hover:underline">
-              Register here
-            </Link>
-          </p>
         </CardContent>
       </Card>
     </div>

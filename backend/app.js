@@ -4,6 +4,7 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import projectRouter from './route/projectRouter.js';
 import authRouter from './route/authRouter.js';
+import chatRouter from './route/chatRouter.js';
 import errorHandler from './middleware/errorHandler.js';
 
 const app = express();
@@ -24,6 +25,7 @@ app.use(
 // Mount routers
 app.use('/api/auth', authRouter);
 app.use('/api/projects', projectRouter);
+app.use('/api/chat', chatRouter);
 
 // Centralized error handler
 app.use(errorHandler);
