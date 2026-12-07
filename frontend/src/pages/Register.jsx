@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { Eye, EyeOff, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { registerUser } from '../services/ProjectApi';
-import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/card';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Button } from '../components/ui/button';
@@ -14,6 +14,7 @@ function Register() {
     password: '',
     confirmPassword: '',
   });
+  const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState({ text: '', type: '' });
   const [loading, setLoading] = useState(false);
 
@@ -37,7 +38,7 @@ function Register() {
         email: formData.email,
         password: formData.password,
       });
-      setMessage({ text: res.message || 'User registered successfully!', type: 'success' });
+      setMessage({ text: res.message || 'Account created! Redirecting to login...', type: 'success' });
       setFormData({ name: '', email: '', password: '', confirmPassword: '' });
       setLoading(false);
       setTimeout(() => {
@@ -53,97 +54,144 @@ function Register() {
   };
 
   return (
-    <div className="max-w-md space-y-4">
-      <div>
-        <h2 className="text-2xl font-bold text-gray-900 tracking-tight">Register</h2>
-        <p className="text-gray-600 text-sm mt-1">
-          Create your Freelancer's Hub account.
+    <div className="flex min-h-screen bg-slate-50">
+      {/* Left Branding Panel */}
+      <div className="hidden w-1/2 flex-col justify-between bg-indigo-950 p-12 text-white lg:flex">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500 text-sm font-bold text-white">
+            FH
+          </div>
+          <span className="text-xl font-bold tracking-tight">Freelancer’s Hub</span>
+        </div>
+
+        <div className="max-w-md space-y-5">
+          <h1 className="text-4xl font-bold leading-tight tracking-tight">
+            Start managing your IT projects in minutes.
+          </h1>
+          <p className="text-sm leading-relaxed text-indigo-200">
+            Create your vendor account to post projects, collaborate with freelancers, and monitor live workspace updates.
+          </p>
+          <div className="space-y-2.5 pt-2 text-sm text-indigo-100">
+            <div className="flex items-center gap-2.5">
+              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+              <span>Instant project posting & management</span>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+              <span>Real-time workspace activity feed</span>
+            </div>
+          </div>
+        </div>
+
+        <p className="text-xs text-indigo-300">
+          © {new Date().getFullYear()} Freelancer’s Hub.
         </p>
       </div>
 
-      {message.text && (
-        <div
-          className={`p-3 rounded-lg text-sm font-medium border ${
-            message.type === 'error'
-              ? 'bg-red-50 border-red-200 text-red-700'
-              : 'bg-emerald-50 border-emerald-200 text-emerald-800'
-          }`}
-        >
-          {message.text}
-        </div>
-      )}
+      {/* Right Register Form */}
+      <div className="flex flex-1 items-center justify-center p-6 sm:p-12">
+        <div className="w-full max-w-md space-y-6">
+          <div className="space-y-1.5">
+            <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+              Create your account
+            </h2>
+            <p className="text-sm text-slate-500">
+              Join Freelancer’s Hub as a vendor.
+            </p>
+          </div>
 
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base font-semibold">Create Account</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-3">
-            <div className="space-y-1">
-              <Label htmlFor="reg-name">Name</Label>
-              <Input
-                id="reg-name"
-                name="name"
-                type="text"
-                placeholder="Your Name"
-                value={formData.name}
-                onChange={handleChange}
-                required
-              />
+          {message.text && (
+            <div
+              className={`rounded-lg border px-4 py-3 text-sm font-medium ${
+                message.type === 'error'
+                  ? 'border-rose-200 bg-rose-50 text-rose-700'
+                  : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+              }`}
+            >
+              {message.text}
             </div>
+          )}
 
-            <div className="space-y-1">
-              <Label htmlFor="reg-email">Email</Label>
-              <Input
-                id="reg-email"
-                name="email"
-                type="email"
-                placeholder="vendor@example.com"
-                value={formData.email}
-                onChange={handleChange}
-                required
-              />
-            </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="reg-name">Full Name</Label>
+                <Input
+                  id="reg-name"
+                  name="name"
+                  type="text"
+                  placeholder="ABC Technologies"
+                  value={formData.name}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
 
-            <div className="space-y-1">
-              <Label htmlFor="reg-password">Password</Label>
-              <Input
-                id="reg-password"
-                name="password"
-                type="password"
-                placeholder="Enter password"
-                value={formData.password}
-                onChange={handleChange}
-                required
-              />
-            </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="reg-email">Email address</Label>
+                <Input
+                  id="reg-email"
+                  name="email"
+                  type="email"
+                  placeholder="vendor@example.com"
+                  value={formData.email}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
 
-            <div className="space-y-1">
-              <Label htmlFor="reg-confirm-password">Confirm Password</Label>
-              <Input
-                id="reg-confirm-password"
-                name="confirmPassword"
-                type="password"
-                placeholder="Confirm password"
-                value={formData.confirmPassword}
-                onChange={handleChange}
-                required
-              />
-            </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="reg-password">Password</Label>
+                <div className="relative">
+                  <Input
+                    id="reg-password"
+                    name="password"
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="Create a password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    className="pr-10"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    aria-label="Toggle password visibility"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
 
-            <Button type="submit" disabled={loading} className="w-full bg-blue-600 hover:bg-blue-700 text-white">
-              {loading ? 'Registering...' : 'Register'}
-            </Button>
-          </form>
+              <div className="space-y-1.5">
+                <Label htmlFor="reg-confirm-password">Confirm Password</Label>
+                <Input
+                  id="reg-confirm-password"
+                  name="confirmPassword"
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Confirm your password"
+                  value={formData.confirmPassword}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
 
-          <p className="text-xs text-gray-500 mt-4 text-center">
+              <Button type="submit" disabled={loading} className="w-full" size="lg">
+                {loading ? 'Creating account...' : 'Create account'}
+                {!loading && <ArrowRight className="h-4 w-4" />}
+              </Button>
+            </form>
+          </div>
+
+          <p className="text-center text-sm text-slate-500">
             Already have an account?{' '}
-            <Link to="/login" className="text-blue-600 font-medium hover:underline">
-              Login here
+            <Link to="/login" className="font-semibold text-indigo-600 hover:text-indigo-700">
+              Sign in
             </Link>
           </p>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }

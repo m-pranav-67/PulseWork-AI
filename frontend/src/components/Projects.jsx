@@ -1,18 +1,42 @@
 import React, { useState, useEffect } from 'react';
-import { getAllProjects, createProject,updateProjectById,deleteProjectById,} from '../services/ProjectApi';
+import { Link } from 'react-router-dom';
+import { Search, Plus, Pencil, Trash2, Eye, FolderKanban, RefreshCw } from 'lucide-react';
+import {
+  getAllProjects,
+  createProject,
+  updateProjectById,
+  deleteProjectById,
+} from '../services/ProjectApi';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from './ui/card';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Button } from './ui/button';
+import { Badge } from './ui/badge';
+import { Skeleton } from './ui/skeleton';
+import { EmptyState } from './ui/empty-state';
 
-const initialFormData = { vendorName: '',email: '',title: '',description: '',category: 'Web Development',budget: '',};
+const initialFormData = {
+  vendorName: '',
+  email: '',
+  title: '',
+  description: '',
+  category: 'Web Development',
+  budget: '',
+};
 
 const Projects = () => {
   const [projects, setProjects] = useState([]);
   const [formData, setFormData] = useState(initialFormData);
   const [editId, setEditId] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState({ text: '', type: '' });
+
+  // Filters & Sorting
+  const [searchQuery, setSearchQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('All');
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [sortBy, setSortBy] = useState('newest');
 
   const showMessage = (text, type = 'success') => {
     setMessage({ text, type });
@@ -21,13 +45,13 @@ const Projects = () => {
 
   const fetchProjects = async () => {
     setLoading(true);
-    try {const data = await getAllProjects(); setProjects(data);
-      setLoading(false);
+    try {
+      const data = await getAllProjects();
+      setProjects(Array.isArray(data) ? data : []);
     } catch (error) {
-      console.error('Failed to fetch projects:', error);
       showMessage(error.response?.data?.message || error.message || 'Failed to fetch projects', 'error');
-      setLoading(false);
     }
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -39,38 +63,34 @@ const Projects = () => {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  // Create Operation
   const handleAddProject = async (e) => {
     e.preventDefault();
-    setLoading(true);
-    try { await createProject({ ...formData, budget: Number(formData.budget),});
+    setSubmitting(true);
+    try {
+      await createProject({ ...formData, budget: Number(formData.budget) });
       await fetchProjects();
       setFormData(initialFormData);
       showMessage('Project created successfully!', 'success');
-      setLoading(false);
     } catch (error) {
-      console.error('Failed to create project:', error);
       showMessage(error.response?.data?.message || error.message || 'Validation or Server Error', 'error');
-      setLoading(false);
     }
+    setSubmitting(false);
   };
 
-  // Update Operation
   const handleUpdateProject = async (e) => {
     e.preventDefault();
     if (!editId) return;
-    setLoading(true);
-    try { await updateProjectById(editId, {...formData,budget: Number(formData.budget),});
+    setSubmitting(true);
+    try {
+      await updateProjectById(editId, { ...formData, budget: Number(formData.budget) });
       await fetchProjects();
       setEditId(null);
       setFormData(initialFormData);
       showMessage('Project updated successfully!', 'success');
-      setLoading(false);
     } catch (error) {
-      console.error('Failed to update project:', error);
       showMessage(error.response?.data?.message || error.message || 'Validation or Server Error', 'error');
-      setLoading(false);
     }
+    setSubmitting(false);
   };
 
   const handleStartEdit = (project) => {
@@ -92,42 +112,60 @@ const Projects = () => {
   };
 
   const handleDeleteProject = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this project?')) {
-      return;
-    }
-    setLoading(true);
+    if (!window.confirm('Are you sure you want to delete this project?')) return;
     try {
       await deleteProjectById(id);
       await fetchProjects();
-      if (editId === id) {
-        handleCancelEdit();
-      }
+      if (editId === id) handleCancelEdit();
       showMessage('Project deleted successfully!', 'success');
-      setLoading(false);
     } catch (error) {
-      console.error('Failed to delete project:', error);
       showMessage(error.response?.data?.message || error.message || 'Failed to delete project', 'error');
-      setLoading(false);
     }
   };
 
+  // Filtered & Sorted list
+  const filteredProjects = projects
+    .filter((p) => {
+      const q = searchQuery.toLowerCase();
+      const matchesSearch =
+        !q ||
+        p.title?.toLowerCase().includes(q) ||
+        p.vendorName?.toLowerCase().includes(q) ||
+        p.category?.toLowerCase().includes(q);
+      const matchesCategory = categoryFilter === 'All' || p.category === categoryFilter;
+      const matchesStatus = statusFilter === 'All' || (p.status || 'Open') === statusFilter;
+      return matchesSearch && matchesCategory && matchesStatus;
+    })
+    .sort((a, b) => {
+      if (sortBy === 'budget-high') return Number(b.budget) - Number(a.budget);
+      if (sortBy === 'budget-low') return Number(a.budget) - Number(b.budget);
+      return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+    });
+
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-gray-900 tracking-tight">
-          Manage Projects
-        </h2>
-        <p className="text-gray-600 text-sm mt-1">
-          Create, update, and manage website and software development projects.
-        </p>
+      {/* Header */}
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+            Manage Projects
+          </h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Create, update, filter, and manage website and software development projects.
+          </p>
+        </div>
+        <Button variant="outline" size="sm" onClick={fetchProjects} disabled={loading}>
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+          Refresh
+        </Button>
       </div>
 
       {message.text && (
         <div
-          className={`p-3 rounded-lg text-sm font-medium border ${
+          className={`rounded-xl border px-4 py-3 text-sm font-medium ${
             message.type === 'error'
-              ? 'bg-red-50 border-red-200 text-red-700'
-              : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              ? 'border-rose-200 bg-rose-50 text-rose-700'
+              : 'border-emerald-200 bg-emerald-50 text-emerald-800'
           }`}
         >
           {message.text}
@@ -135,19 +173,19 @@ const Projects = () => {
       )}
 
       {/* Project Form */}
-      <Card className="w-full max-w-2xl border-gray-200">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-lg font-bold text-gray-900">
-            {editId ? 'Edit Project' : 'Post a Project'}
+      <Card className="border-slate-200 shadow-xs">
+        <CardHeader className="border-b border-slate-100 pb-3">
+          <CardTitle className="text-base font-semibold text-slate-900">
+            {editId ? 'Edit Project' : 'Post a New Project'}
           </CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-4">
           <form
             onSubmit={editId ? handleUpdateProject : handleAddProject}
-            className="space-y-3"
+            className="space-y-4"
           >
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
                 <Label htmlFor="vendorName">Vendor Name</Label>
                 <Input
                   id="vendorName"
@@ -158,7 +196,7 @@ const Projects = () => {
                 />
               </div>
 
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <Label htmlFor="email">Email</Label>
                 <Input
                   id="email"
@@ -171,26 +209,26 @@ const Projects = () => {
               </div>
             </div>
 
-            <div className="space-y-1">
-              <Label htmlFor="title">Project Title</Label>
-              <Input
-                id="title"
-                name="title"
-                placeholder="e.g. E-commerce Website Development"
-                value={formData.title}
-                onChange={handleChange}
-              />
-            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="space-y-1.5 sm:col-span-1">
+                <Label htmlFor="title">Project Title</Label>
+                <Input
+                  id="title"
+                  name="title"
+                  placeholder="e.g. E-commerce Website"
+                  value={formData.title}
+                  onChange={handleChange}
+                />
+              </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <Label htmlFor="category">Category</Label>
                 <select
                   id="category"
                   name="category"
                   value={formData.category}
                   onChange={handleChange}
-                  className="flex h-9 w-full rounded-md border border-gray-300 bg-white px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-600"
+                  className="flex h-9 w-full rounded-md border border-slate-300 bg-white px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                 >
                   <option value="Web Development">Web Development</option>
                   <option value="Software Development">Software Development</option>
@@ -199,7 +237,7 @@ const Projects = () => {
                 </select>
               </div>
 
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <Label htmlFor="budget">Budget (₹)</Label>
                 <Input
                   id="budget"
@@ -212,7 +250,7 @@ const Projects = () => {
               </div>
             </div>
 
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <Label htmlFor="description">Project Description</Label>
               <Input
                 id="description"
@@ -223,131 +261,164 @@ const Projects = () => {
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               {editId ? (
                 <>
-                  <Button
-                    type="submit"
-                    disabled={loading}
-                    className="bg-blue-600 hover:bg-blue-700 text-white font-medium"
-                  >
-                    Update Project
+                  <Button type="submit" disabled={submitting}>
+                    {submitting ? 'Updating...' : 'Update Project'}
                   </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={handleCancelEdit}
-                  >
+                  <Button type="button" variant="outline" onClick={handleCancelEdit}>
                     Cancel
                   </Button>
                 </>
               ) : (
-                <Button
-                  type="submit"
-                  disabled={loading}
-                  className="bg-blue-600 hover:bg-blue-700 text-white font-medium"
-                >
-                  Add Project
+                <Button type="submit" disabled={submitting}>
+                  <Plus className="h-4 w-4" />
+                  {submitting ? 'Adding...' : 'Add Project'}
                 </Button>
               )}
-
-              <Button
-                type="button"
-                variant="outline"
-                disabled={loading}
-                onClick={fetchProjects}
-              >
-                Get Projects
-              </Button>
             </div>
           </form>
         </CardContent>
       </Card>
 
-      {/* Projects List */}
-      <div className="space-y-3">
-        <h3 className="text-lg font-bold text-gray-900">
-          Projects List ({projects.length})
-        </h3>
+      {/* Filter & Search Bar */}
+      <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-12">
+        <div className="relative sm:col-span-5">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Input
+            placeholder="Search by title, vendor, or category..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-9"
+          />
+        </div>
 
-        {projects.length === 0 ? (
-          <div className="p-8 text-center bg-white rounded-xl border border-dashed border-gray-300 text-gray-500 text-sm">
-            No projects found. Add a project above!
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {projects.map((project) => (
-              <Card
-                key={project._id}
-                className="flex flex-col justify-between hover:shadow-md transition-shadow border-gray-200 overflow-hidden"
-              >
-                {project.imageUrl && (
-                  <div className="h-40 w-full bg-gray-100 border-b border-gray-200">
-                    <img
-                      src={project.imageUrl}
-                      alt={project.title}
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-                )}
+        <div className="sm:col-span-3">
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="flex h-9 w-full rounded-md border border-slate-300 bg-white px-3 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+          >
+            <option value="All">All Categories</option>
+            <option value="Web Development">Web Development</option>
+            <option value="Software Development">Software Development</option>
+            <option value="UI/UX Design">UI/UX Design</option>
+            <option value="Mobile App Development">Mobile App Development</option>
+          </select>
+        </div>
 
-                <CardHeader className="pb-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-medium">
-                      {project.category}
-                    </span>
-                    <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">
-                      {project.status || 'Open'}
-                    </span>
-                  </div>
-                  <CardTitle className="text-base font-bold text-gray-900 mt-2">
-                    {project.title}
-                  </CardTitle>
-                </CardHeader>
+        <div className="sm:col-span-2">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="flex h-9 w-full rounded-md border border-slate-300 bg-white px-3 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+          >
+            <option value="All">All Status</option>
+            <option value="Open">Open</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </div>
 
-                <CardContent className="space-y-1.5 text-xs text-gray-600">
-                  <p>
-                    <span className="text-gray-500">Vendor:</span>{' '}
-                    <span className="font-semibold text-gray-800">
-                      {project.vendorName}
-                    </span>
-                  </p>
-                  <p>
-                    <span className="text-gray-500">Email:</span>{' '}
-                    <span className="text-gray-800">{project.email}</span>
-                  </p>
-                  <p>
-                    <span className="text-gray-500">Budget:</span>{' '}
-                    <span className="font-semibold text-gray-900">
-                      ₹{Number(project.budget).toLocaleString()}
-                    </span>
-                  </p>
-                  <p className="text-gray-500 line-clamp-2 pt-1 border-t border-gray-100">
-                    {project.description}
-                  </p>
-                </CardContent>
+        <div className="sm:col-span-2">
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            className="flex h-9 w-full rounded-md border border-slate-300 bg-white px-3 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+          >
+            <option value="newest">Newest</option>
+            <option value="budget-high">Budget: High</option>
+            <option value="budget-low">Budget: Low</option>
+          </select>
+        </div>
+      </div>
 
-                <CardFooter className="pt-2 border-t border-gray-100 flex items-center justify-end gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => handleStartEdit(project)}
-                  >
-                    Edit
+      {/* Projects Grid */}
+      {loading ? (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <Skeleton className="h-56 w-full" />
+          <Skeleton className="h-56 w-full" />
+          <Skeleton className="h-56 w-full" />
+        </div>
+      ) : filteredProjects.length === 0 ? (
+        <EmptyState
+          icon={FolderKanban}
+          title="No matching projects"
+          description="Try adjusting your search or filter criteria, or post a new project above."
+        />
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {filteredProjects.map((project) => (
+            <Card
+              key={project._id}
+              className="flex flex-col justify-between overflow-hidden border-slate-200 transition-all duration-150 hover:border-indigo-200 hover:shadow-md"
+            >
+              {project.imageUrl && (
+                <div className="h-40 w-full border-b border-slate-200 bg-slate-100">
+                  <img
+                    src={project.imageUrl}
+                    alt={project.title}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              )}
+
+              <CardHeader className="pb-2">
+                <div className="flex items-center justify-between gap-2">
+                  <Badge variant="neutral">{project.category}</Badge>
+                  <Badge variant={project.status === 'Completed' ? 'success' : 'default'}>
+                    {project.status || 'Open'}
+                  </Badge>
+                </div>
+                <CardTitle className="mt-2 line-clamp-1 text-base font-bold text-slate-900">
+                  {project.title}
+                </CardTitle>
+              </CardHeader>
+
+              <CardContent className="space-y-1.5 text-xs text-slate-600">
+                <p>
+                  <span className="text-slate-400">Vendor:</span>{' '}
+                  <span className="font-semibold text-slate-800">{project.vendorName}</span>
+                </p>
+                <p>
+                  <span className="text-slate-400">Email:</span>{' '}
+                  <span className="text-slate-700">{project.email}</span>
+                </p>
+                <p>
+                  <span className="text-slate-400">Budget:</span>{' '}
+                  <span className="font-semibold text-slate-900">
+                    ₹{Number(project.budget).toLocaleString()}
+                  </span>
+                </p>
+                <p className="line-clamp-2 border-t border-slate-100 pt-2 text-slate-500">
+                  {project.description}
+                </p>
+              </CardContent>
+
+              <CardFooter className="flex items-center justify-between border-t border-slate-100 pt-3">
+                <Link to={`/projects/${project._id}`}>
+                  <Button size="sm" variant="ghost">
+                    <Eye className="h-3.5 w-3.5" /> View
+                  </Button>
+                </Link>
+                <div className="flex items-center gap-1.5">
+                  <Button size="sm" variant="outline" onClick={() => handleStartEdit(project)}>
+                    <Pencil className="h-3.5 w-3.5" /> Edit
                   </Button>
                   <Button
                     size="sm"
                     variant="destructive"
                     onClick={() => handleDeleteProject(project._id)}
                   >
-                    Delete
+                    <Trash2 className="h-3.5 w-3.5" />
                   </Button>
-                </CardFooter>
-              </Card>
-            ))}
-          </div>
-        )}
-      </div>
+                </div>
+              </CardFooter>
+            </Card>
+          ))}
+        </div>
+      )}
     </div>
   );
 };
