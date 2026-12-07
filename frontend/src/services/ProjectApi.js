@@ -49,3 +49,23 @@ export const askAi = async (question) => {
   const response = await api.post('/chat', { question });
   return response.data;
 };
+
+export const getWorkspaceActivities = async (projectId) => {
+  const response = await api.get(`/workspace/activities/${projectId}`);
+  return response.data;
+};
+
+export const postWorkspaceActivity = async (projectId, message) => {
+  const response = await api.post(`/workspace/activities/${projectId}`, { message });
+  return response.data;
+};
+
+export const getWorkspaceMessages = async (projectId) => {
+  const response = await api.get(`/workspace/messages/${projectId}`);
+  return response.data;
+};
+
+export const sendWorkspaceMessage = async (projectId, content) => {
+  const response = await api.post(`/workspace/messages/${projectId}`, { content });
+  return response.data;
+};

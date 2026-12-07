@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { LayoutDashboard, PlusCircle, Search, FolderKanban, UserPlus, Bot, Info } from 'lucide-react';
+import { LayoutDashboard, PlusCircle, Search, FolderKanban, UserPlus, Bot, MessageSquare, Info } from 'lucide-react';
 
 const Sidebar = () => {
   return (
@@ -51,6 +51,13 @@ const Sidebar = () => {
           >
             <Bot className="w-4 h-4 shrink-0" />
             <span>AI Assistant</span>
+          </Link>
+          <Link
+            to="/workspace"
+            className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-700 hover:bg-sky-100/70 hover:text-blue-600 transition-colors"
+          >
+            <MessageSquare className="w-4 h-4 shrink-0" />
+            <span>Workspace</span>
           </Link>
           <Link
             to="/about"

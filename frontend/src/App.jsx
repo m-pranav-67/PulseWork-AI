@@ -10,6 +10,7 @@ import About from './pages/About';
 import Register from './pages/Register';
 import Login from './pages/Login';
 import Chatbot from './pages/Chatbot';
+import Workspace from './pages/Workspace';
 
 function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -37,6 +38,7 @@ function App() {
             <Route path="/my-projects" element={<MyProjects />} />
             <Route path="/register" element={<Register />} />
             <Route path="/chat" element={<Chatbot />} />
+            <Route path="/workspace" element={<Workspace />} />
             <Route path="/about" element={<About />} />
           </Routes>
         </main>
