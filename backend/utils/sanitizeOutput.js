@@ -1,10 +1,7 @@
 import sanitizeHtml from 'sanitize-html';
 
 const sanitizeOutput = (text) => {
-  return sanitizeHtml(text, {
-    allowedTags: [],
-    allowedAttributes: {},
-  }).trim();
+  return String(text || '').replace(/<[^>]*>/g, '').trim();
 };
 
 export default sanitizeOutput;

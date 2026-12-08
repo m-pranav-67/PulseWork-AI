@@ -1,10 +1,9 @@
-import sanitizeHtml from 'sanitize-html';
 import Activity from '../model/Activity.js';
 import Message from '../model/Message.js';
 import logger from '../config/logger.js';
 
 const sanitizeText = (text) =>
-  sanitizeHtml(String(text || ''), { allowedTags: [], allowedAttributes: {} }).trim();
+  String(text || '').replace(/<[^>]*>/g, '').trim();
 
 // GET /api/workspace/activities/:projectId
 export const getActivities = async (req, res, next) => {
