@@ -1,11 +1,11 @@
 import axios from 'axios';
 
-// 2 & 6. Allowed origin: http://localhost:5000
-const allowedOrigin = 'http://localhost:5000';
+// Allowed origin from environment variable (fallback to localhost for dev)
+const allowedOrigin = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
-// 3. Create Axios instance with baseURL and withCredentials for HttpOnly cookies
+// Create Axios instance with baseURL and withCredentials for HttpOnly cookies
 const api = axios.create({
-  baseURL: 'http://localhost:5000/api',
+  baseURL: `${allowedOrigin}/api`,
   withCredentials: true,
 });
 

@@ -14,10 +14,14 @@ app.use(express.json());
 app.use(cookieParser());
 app.use(helmet());
 
-// Allow requests from Vite frontend development origin
+const allowedOrigins = process.env.FRONTEND_URL
+  ? process.env.FRONTEND_URL.split(',')
+  : ['http://localhost:5173', 'http://127.0.0.1:5173'];
+
+// Allow requests from configured frontend origin
 app.use(
   cors({
-    origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
+    origin: allowedOrigins,
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
     credentials: true,
   })

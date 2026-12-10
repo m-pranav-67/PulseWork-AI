@@ -158,11 +158,10 @@ const Chatbot = () => {
                   )}
 
                   <div
-                    className={`max-w-[80%] whitespace-pre-wrap rounded-xl px-4 py-3 text-sm leading-relaxed ${
-                      isUser
-                        ? 'bg-[#526B56] text-[#F7F4ED]'
-                        : 'border border-[#D8D2C5] bg-[#EAE4D8]/60 text-[#252820]'
-                    }`}
+                    className={`max-w-[80%] whitespace-pre-wrap rounded-xl px-4 py-3 text-sm leading-relaxed ${isUser
+                      ? 'bg-[#526B56] text-[#F7F4ED]'
+                      : 'border border-[#D8D2C5] bg-[#EAE4D8]/60 text-[#252820]'
+                      }`}
                   >
                     {msg.text}
                   </div>
