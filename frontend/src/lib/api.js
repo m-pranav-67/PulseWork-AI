@@ -1,7 +1,8 @@
 import axios from 'axios';
 
-// Allowed origin from environment variable (fallback to localhost for dev)
-const allowedOrigin = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+// Allowed origin from environment variable (strip any trailing slash)
+const rawApiUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/+$/, '');
+const allowedOrigin = new URL(rawApiUrl).origin;
 
 // Create Axios instance with baseURL and withCredentials for HttpOnly cookies
 const api = axios.create({
@@ -9,17 +10,16 @@ const api = axios.create({
   withCredentials: true,
 });
 
-// 4 & 5. Add request interceptor to check resolved origin before allowing request
+// Add request interceptor to check resolved origin before allowing request
 api.interceptors.request.use(
   (config) => {
-    // Resolve target URL
-    const targetUrl = config.url?.startsWith('http://') || config.url?.startsWith('https://')
-      ? config.url
-      : `${config.baseURL || ''}${config.url?.startsWith('/') ? '' : '/'}${config.url || ''}`;
+    const targetUrl =
+      config.url?.startsWith('http://') || config.url?.startsWith('https://')
+        ? config.url
+        : `${config.baseURL || ''}${config.url?.startsWith('/') ? '' : '/'}${config.url || ''}`;
 
     try {
       const urlObj = new URL(targetUrl, allowedOrigin);
-      // 6 & 7. Verify origin matches allowedOrigin
       if (urlObj.origin !== allowedOrigin) {
         return Promise.reject(new Error('Request to unallowed domain'));
       }
@@ -34,5 +34,4 @@ api.interceptors.request.use(
   }
 );
 
-// 8. Export the configured Axios instance
 export default api;
