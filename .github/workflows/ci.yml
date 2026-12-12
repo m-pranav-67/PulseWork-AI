@@ -33,6 +33,11 @@ jobs:
   backend:
     name: Backend Test
     runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
     defaults:
       run:
         working-directory: backend
@@ -52,6 +57,6 @@ jobs:
 
       - name: Run Jest tests
         env:
-          MONGO_URI: ${{ secrets.MONGO_URI }}
-          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          MONGO_URI: mongodb://localhost:27017/freelancers_hub_test
+          JWT_SECRET: test_jwt_secret
         run: npm test
